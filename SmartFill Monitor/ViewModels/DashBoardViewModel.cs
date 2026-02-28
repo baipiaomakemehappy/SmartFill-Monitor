@@ -1,0 +1,224 @@
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+using SmartFill_Monitor.Models;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using LiveCharts;
+using LiveCharts.Wpf;
+using CommunityToolkit.Mvvm.Input;
+using System.Windows.Media;
+using SmartFill_Monitor.Services;
+using System.Windows;
+using SmartFill_Monitor.Services.Logs;
+
+namespace SmartFill_Monitor.ViewModels
+{
+    public partial class DashBoardViewModel:ObservableObject
+    {
+        [ObservableProperty]
+        private int actualCount;
+
+        [ObservableProperty]
+        private int targetCount;
+
+        [ObservableProperty]
+        private double currentTemp;
+
+        [ObservableProperty]
+        private double settingTemp;
+
+        [ObservableProperty]
+        private double runningTime;
+
+        [ObservableProperty]
+        private string deviceStatus = "自动运行";
+
+        [ObservableProperty]
+        private LightState indicatorState = LightState.Off;
+
+        [ObservableProperty]
+        private double currentCycleTime;
+
+        [ObservableProperty]
+        private double standardCycleTime;
+
+        [ObservableProperty]
+        private double liquidLevel;
+
+        [ObservableProperty]
+        private bool valueOpen = true;
+
+        [ObservableProperty]
+        private SeriesCollection tempLiveCharts;
+
+        private string _lastbarCode = string.Empty;
+
+        public ObservableCollection<AlarmUiModel> RecentAlarms { get; } = new ObservableCollection<AlarmUiModel>();
+
+        public DashBoardViewModel()
+        {
+            PlcService.DataReceived += OnDataReceived;
+
+            AlarmService.AlarmTriggered += AlarmService_AlarmTriggered;
+
+            AlarmService.AlarmRecovered += AlarmService_AlarmRecovered;
+
+            TempLiveCharts = new SeriesCollection
+            {
+                new ColumnSeries
+                {
+                    Title = "温度趋势",
+                    Values = new LiveCharts.ChartValues<double>(),
+                    Fill = Brushes.Gray,
+                    Stroke = Brushes.Blue,
+                    StrokeThickness = 1,
+
+                }
+            };
+
+        }
+
+        private void AlarmService_AlarmTriggered(object? sender, AlarmRecord e)
+        {
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                RecentAlarms.Insert(0, AlarmUiModel.FormRecord(e));
+
+                if (RecentAlarms.Count > 10)
+                {
+                    RecentAlarms.RemoveAt(RecentAlarms.Count - 1);
+                }
+            });
+        }
+
+        private void AlarmService_AlarmRecovered(object? sender, AlarmRecord e)
+        {
+
+
+        }
+
+        private void OnDataReceived(object? sender, DeviceState state)
+        {
+            if (state != null)
+            {
+                _ = Task.Run(async () =>
+                {
+                    ActualCount = state.ActualCount;
+                    TargetCount = state.TargetCount;
+                    CurrentTemp = state.CurrentTemp;
+                    SettingTemp = state.SettingTemp;
+                    RunningTime = state.RunningTime;
+                    CurrentCycleTime = state.CurrentCycleTime;
+                    StandardCycleTime = state.StandardCycleTime;
+                    LiquidLevel = state.LiquidLevel;
+                    ValueOpen = state.ValueOpen;
+
+                    var barcode = state.BarCode ?? string.Empty;
+
+                    //如果条码发生变化，记录生产数据，意味着一个新的产品到来
+                    if (!string.IsNullOrWhiteSpace(barcode) && barcode != _lastbarCode)
+                    {
+                        _lastbarCode = barcode;
+                        var record = new ProductionRecord
+                        {
+                            Time = DateTime.Now,
+                            BatchNo = barcode,
+                            SettingTemp = state.SettingTemp,
+                            ActualTemp = state.CurrentTemp,
+                            ActualCount = state.ActualCount,
+                            TargetCount = state.TargetCount,
+                            IsNG = false,
+                            CycleTime = state.CurrentCycleTime,
+                            Operator = ""
+                        };
+
+                        await DBProvider.Fsql.Insert(record).ExecuteAffrowsAsync();
+                    }
+                });
+
+
+
+
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    TempLiveCharts[0].Values.Add(state.CurrentTemp);
+                    if (TempLiveCharts[0].Values.Count > 40)
+                    {
+                        TempLiveCharts[0].Values.RemoveAt(0);
+                    }
+                });
+            }
+
+
+
+        }
+
+        [RelayCommand]
+        private async Task StartProductionAsync()
+        {
+            try
+            {
+                DeviceStatus = "启动中.....";
+                IndicatorState = LightState.Green;
+                await PlcService.WriteCommandAsync("Start",true);
+                await Task.Delay(2000);
+                DeviceStatus = "运行中.....";
+                LogService.Info("发出启动命令到PLC");
+
+            }
+            catch (Exception ex)
+            {
+                DeviceStatus = "启动失败";
+                IndicatorState = LightState.Red;
+                LogService.Error("发送启动命令到PLC失败",ex);
+            }
+        }
+    
+        [RelayCommand]
+        private async Task StopProductionAsync()
+        {
+            try
+            {
+                DeviceStatus = "停止中.....";
+                IndicatorState = LightState.Red;
+                await PlcService.WriteCommandAsync("Stop", true);
+                await Task.Delay(2000);
+                DeviceStatus = "已停止.....";
+                LogService.Info("发出停止命令到PLC");
+
+            }
+            catch (Exception ex)
+            {
+                DeviceStatus = "停止失败";
+                IndicatorState = LightState.Red;
+                LogService.Error("发送停止命令到PLC失败", ex);
+            }
+        }
+    
+        [RelayCommand]
+        private async Task ResetProductionAsync()
+        {
+            try
+            {
+                DeviceStatus = "复位中.....";
+                IndicatorState = LightState.Yellow;
+                await PlcService.WriteCommandAsync("Stop", false);
+                await Task.Delay(2000);
+                await PlcService.WriteCommandAsync("Reset", false);
+                DeviceStatus = "已就绪.....";
+                IndicatorState = LightState.Off;
+                LogService.Info("发出复位脉冲命令到PLC");
+
+            }
+            catch (Exception ex)
+            {
+                DeviceStatus = "复位失败";
+                IndicatorState = LightState.Red;
+                LogService.Error("发出复位脉冲命令到PLC失败", ex);
+            }
+        }
+    }
+}

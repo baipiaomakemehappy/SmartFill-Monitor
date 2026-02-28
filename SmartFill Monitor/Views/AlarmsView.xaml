@@ -1,0 +1,230 @@
+﻿<UserControl
+    x:Class="SmartFill_Monitor.Views.AlarmsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="clr-namespace:SmartFill_Monitor.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:local="clr-namespace:SmartFill_Monitor.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <converters:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <TabControl Style="{StaticResource AppTabControlStyle}">
+        <TabItem Header="活动报警" Style="{StaticResource AppTabItemStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="12">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="Bold"
+                            Foreground="{StaticResource AppTextMain}"
+                            Text="当前活动报警" />
+                        <Border
+                            Padding="8,4"
+                            VerticalAlignment="Center"
+                            Background="{StaticResource AppDanger}"
+                            CornerRadius="10">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                Text="{Binding ActiveAlarmCount}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button
+                            Width="90"
+                            HorizontalAlignment="Right"
+                            Command="{Binding RefreshCommand}"
+                            Content="↹刷新"
+                            Style="{StaticResource OutlineButton}" />
+                    </StackPanel>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl Margin="12,0,0,12" ItemsSource="{Binding ActiveAlarms}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,0,10" Padding="5">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#2D1111" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource AppBorderBrush}" />
+                                            <Setter Property="BorderThickness" Value="4,0,0,0" />
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock FontSize="15" FontWeight="Bold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="#FFCCCC" />
+                                                    </Style>
+                                                </TextBlock.Style>
+                                                <Run Text="{Binding Code}" />
+                                                :<Run Text="{Binding Title}" />
+                                            </TextBlock>
+                                            <TextBlock
+                                                Margin="0,5,0,0"
+                                                FontSize="14"
+                                                Foreground="#AAAAAA"
+                                                Text="{Binding Description}" />
+                                        </StackPanel>
+
+                                        <StackPanel
+                                            Grid.Column="1"
+                                            Margin="20,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center">
+                                            <TextBlock
+                                                HorizontalAlignment="Right"
+                                                FontSize="12"
+                                                Foreground="#888888"
+                                                Text="{Binding TimeStr}" />
+                                            <Button
+                                                Width="90"
+                                                Margin="0,5,0,5"
+                                                Background="#555555"
+                                                Command="{Binding DataContext.AcknowledgeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Content="确认/复位"
+                                                Style="{StaticResource AppButtonStyle}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel
+                    Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="{Binding ActiveAlarmCount, Converter={StaticResource ZeroToVisibilityConverter}}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="48"
+                        Foreground="{StaticResource AppSuccess}"
+                        Text="✔" />
+                    <TextBlock
+                        Margin="0,10,0,0"
+                        FontSize="16"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="当前无活动报警" />
+                </StackPanel>
+            </Grid>
+        </TabItem>
+        <TabItem Header="历史报警" Style="{StaticResource AppTabItemStyle}">
+            <Grid Background="{StaticResource AppBgDark}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border
+                    Grid.Row="0"
+                    Margin="12,12,12,8"
+                    Padding="12"
+                    Background="{StaticResource AppBgPanel}"
+                    BorderBrush="{StaticResource AppBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Foreground="White"
+                                Text="开始时间" />
+                            <hc:DateTimePicker
+                                Padding="4"
+                                FontSize="12"
+                                SelectedDateTime="{Binding HistoryStartDate, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Foreground="White"
+                                Text="至" />
+                            <hc:DateTimePicker
+                                Padding="4"
+                                FontSize="12"
+                                SelectedDateTime="{Binding HistoryEndDate, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="3"
+                            HorizontalAlignment="Right"
+                            Orientation="Horizontal">
+                            <Button
+                                Width="80"
+                                Margin="10,0,8,0"
+                                BorderBrush="Green"
+                                Command="{Binding LoadHistoryAlarmsCommand}"
+                                Content="查询"
+                                Style="{StaticResource OutlineButton}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+
+                <Border
+                    Grid.Row="1"
+                    Margin="12,0,12,12"
+                    Background="{StaticResource AppBgPanel}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                    <Grid>
+                        <DataGrid
+                            AutoGenerateColumns="False"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding HistoryAlarms}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Binding="{Binding Code}" Header="Code" />
+                                <DataGridTextColumn Binding="{Binding Title}" Header="Title" />
+                                <DataGridTextColumn Binding="{Binding Desciption}" Header="Desciption" />
+                                <DataGridTextColumn Binding="{Binding TimeStr}" Header="TriggerTime" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </TabItem>
+
+
+    </TabControl>
+</UserControl>

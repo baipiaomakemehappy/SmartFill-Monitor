@@ -1,0 +1,442 @@
+﻿<UserControl
+    x:Class="SmartFill_Monitor.Views.DashBoardView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:SmartFill_Monitor.Views"
+    xmlns:lvc="clr-namespace:LiveCharts.Wpf;assembly=LiveCharts.Wpf"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    d:DesignHeight="800"
+    d:DesignWidth="800"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,20,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <!--  Card1:产量  -->
+            <Border
+                Grid.Column="0"
+                Margin="0,0,10,0"
+                Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="当前产量（PCS）" />
+                    <StackPanel>
+                        <TextBlock
+                            FontFamily="{StaticResource FontMono}"
+                            FontSize="32"
+                            FontWeight="Bold"
+                            Foreground="{StaticResource AppAccentColor}"
+                            Text="{Binding ActualCount, StringFormat='{}{0:N0}'}" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="0,5,0,0"
+                        FontSize="12"
+                        Foreground="{StaticResource AppSuccess}">
+                        <Run Text="↑ 目标达成率" />
+                        <Run Text="{Binding ActualCount}" />
+                        <Run Text="/" />
+                        <Run Text="{Binding TargetCount}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!--  Card2:温度  -->
+            <Border
+                Grid.Column="1"
+                Margin="0,0,10,0"
+                Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="实时温度" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontFamily="{StaticResource FontMono}"
+                        FontSize="32"
+                        FontWeight="Bold"
+                        Foreground="{StaticResource AppAccentColor}"
+                        Text="{Binding CurrentTemp}" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            FontSize="12"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="设定值:" />
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            FontSize="12"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="{Binding SettingTemp}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!--  Card3:运行时间  -->
+            <Border
+                Grid.Column="2"
+                Margin="0,0,10,0"
+                Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="运行时间（H）" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontFamily="{StaticResource FontMono}"
+                        FontSize="32"
+                        FontWeight="Bold"
+                        Foreground="{StaticResource AppAccentColor}"
+                        Text="{Binding RunningTime}" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="设备状态:" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{StaticResource AppSuccess}"
+                            Text="{Binding DeviceStatus}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+
+            <!--  Card4:节拍  -->
+            <Border
+                Grid.Column="3"
+                Margin="0,0,10,0"
+                Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="当前节拍" />
+                    <TextBlock
+                        Margin="0,0,0,10"
+                        FontFamily="{StaticResource FontMono}"
+                        FontSize="32"
+                        FontWeight="Bold"
+                        Foreground="{StaticResource AppAccentColor}"
+                        Text="{Binding CurrentCycleTime}" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            FontSize="12"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="标准（s）:" />
+                        <TextBlock
+                            Margin="0,5,0,0"
+                            FontSize="12"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="{Binding StandardCycleTime}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="300" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  罐装工位实时状态  -->
+            <Border
+                Grid.Row="0"
+                Grid.Column="0"
+                Margin="0,0,10,10"
+                Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,15">
+                        <TextBlock
+                            HorizontalAlignment="Left"
+                            FontSize="14"
+                            Foreground="{StaticResource AppTextMuted}"
+                            Text="罐装工位实时状态" />
+                        <ContentControl HorizontalAlignment="Right">
+                            <ContentControl.Template>
+                                <ControlTemplate TargetType="ContentControl">
+                                    <StackPanel x:Name="Container" Orientation="Horizontal">
+                                        <Ellipse
+                                            x:Name="ValueEllipse"
+                                            Width="10"
+                                            Height="10"
+                                            Margin="0,0,5,0"
+                                            Fill="{StaticResource AppTextMuted}" />
+                                        <TextBlock
+                                            x:Name="ValueText"
+                                            FontSize="12"
+                                            Foreground="{StaticResource AppTextMuted}"
+                                            Text="阀门关闭" />
+                                    </StackPanel>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding ValueOpen}" Value="True">
+                                            <Setter TargetName="ValueEllipse" Property="Fill" Value="{StaticResource AppSuccess}" />
+                                            <Setter TargetName="ValueText" Property="Foreground" Value="{StaticResource AppSuccess}" />
+                                            <Setter TargetName="ValueText" Property="Text" Value="阀门打开" />
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="Pulse">
+                                                    <Storyboard AutoReverse="True" RepeatBehavior="Forever">
+                                                        <DoubleAnimation
+                                                            Storyboard.TargetName="ValueEllipse"
+                                                            Storyboard.TargetProperty="Opacity"
+                                                            From="1.0"
+                                                            To="0.35"
+                                                            Duration="0:0:1" />
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ContentControl.Template>
+                        </ContentControl>
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                            <Border
+                                Width="150"
+                                Height="200"
+                                Background="#333"
+                                BorderBrush="#555"
+                                BorderThickness="2">
+                                <Grid>
+                                    <Rectangle
+                                        x:Name="LiquidLevel"
+                                        Height="{Binding LiquidLevel}"
+                                        VerticalAlignment="Bottom"
+                                        Opacity="0.8">
+                                        <Rectangle.Fill>
+                                            <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                                <GradientStop Offset="0" Color="#007ACC" />
+                                                <GradientStop Offset="1" Color="#00AAFF" />
+                                            </LinearGradientBrush>
+                                        </Rectangle.Fill>
+                                    </Rectangle>
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontWeight="Bold"
+                                        Foreground="White"
+                                        Text="原料桶" />
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center">
+                                <Run Foreground="{StaticResource AppTextMuted}" Text="液位：" />
+                                <Run Foreground="White" Text="{Binding LiquidLevel}" />
+                                <Run Foreground="{StaticResource AppTextMain}" Text="%" />
+                            </TextBlock>
+
+                        </StackPanel>
+
+                        <Border
+                            Grid.Column="1"
+                            BorderBrush="#444"
+                            BorderThickness="1">
+                            <Grid>
+                                <!--  传送带  -->
+                                <Rectangle
+                                    Height="10"
+                                    Margin="0,0,0,20"
+                                    VerticalAlignment="Bottom"
+                                    Fill="#555" />
+                                <Border
+                                    Width="40"
+                                    Height="80"
+                                    Margin="0,0,0,30"
+                                    VerticalAlignment="Bottom"
+                                    Background="{StaticResource AppAccentColor}">
+                                    <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        Foreground="White"
+                                        Text="Bottle" />
+                                </Border>
+                                <!--  阀门标签  -->
+                                <TextBlock
+                                    Margin="0,20,0,0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Top"
+                                    Foreground="#AAA"
+                                    Text="[ 灌装阀门 ]" />
+                                <Rectangle
+                                    Width="4"
+                                    Height="50"
+                                    Margin="0,50,0,0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Top"
+                                    Fill="Cyan"
+                                    Visibility="{Binding ValueOpen, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <Border
+                Grid.Row="0"
+                Grid.Column="1"
+                Margin="0,0,0,10"
+                Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock
+                        Grid.Row="0"
+                        Margin="0,0,0,15"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="最新报警" />
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding RecentAlarms}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Padding="5"
+                                        BorderBrush="#333"
+                                        BorderThickness="0,0,0,1">
+                                        <TextBlock FontSize="12">
+                                            <Run Foreground="White" Text="[" />
+                                            <Run Foreground="White" Text="{Binding TimeStr}" />
+                                            <Run Foreground="White" Text="]" />
+                                            <Run Foreground="{StaticResource AppDanger}" Text="{Binding Title}" />
+                                        </TextBlock>
+
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border
+                Grid.Row="1"
+                Grid.Column="0"
+                Grid.ColumnSpan="2"
+                Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="50" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock
+                        Margin="0,0,0,15"
+                        FontSize="14"
+                        Foreground="{StaticResource AppTextMuted}"
+                        Text="温度趋势曲线（最近1小时）" />
+                    <Border
+                        x:Name="ChartContainer"
+                        Grid.Row="1"
+                        MinHeight="150"
+                        Background="#111"
+                        BorderBrush="#333"
+                        BorderThickness="1">
+
+                        <lvc:CartesianChart
+                            Margin="8"
+                            Background="Transparent"
+                            DisableAnimations="False"
+                            LegendLocation="None"
+                            Series="{Binding TempLiveCharts}">
+                            <lvc:CartesianChart.AxisX>
+                                <lvc:Axis IsEnabled="True">
+                                    <lvc:Axis.Separator>
+                                        <lvc:Separator IsEnabled="False" />
+                                    </lvc:Axis.Separator>
+                                </lvc:Axis>
+                            </lvc:CartesianChart.AxisX>
+
+                            <lvc:CartesianChart.AxisY>
+                                <lvc:Axis
+                                    MaxValue="150"
+                                    MinValue="0"
+                                    ShowLabels="True">
+                                    <lvc:Axis.Separator>
+                                        <lvc:Separator IsEnabled="False" />
+                                    </lvc:Axis.Separator>
+                                </lvc:Axis>
+                            </lvc:CartesianChart.AxisY>
+                        </lvc:CartesianChart>
+                    </Border>
+
+                    <StackPanel
+                        Grid.Row="2"
+                        Margin="0,15,0,0"
+                        HorizontalAlignment="Center"
+                        Orientation="Horizontal">
+                        <Button
+                            Width="120"
+                            Margin="0,0,10,0"
+                            Command="{Binding StartProductionCommand}"
+                            Content="🚀 启动生产" />
+                        <Button
+                            Width="120"
+                            Margin="0,0,10,0"
+                            Background="{StaticResource AppWarning}"
+                            Command="{Binding StopProductionCommand}"
+                            Content="⏸️ 停止" />
+                        <Button
+                            Width="120"
+                            Margin="0,0,10,0"
+                            Command="{Binding ResetProductionCommand}"
+                            Content="🔄️ 复位"
+                            Style="{StaticResource OutlineButton}" />
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+</UserControl>
